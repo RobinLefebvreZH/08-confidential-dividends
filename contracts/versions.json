@@ -1,0 +1,19 @@
+{
+  "default": "v0.3.0",
+  "variants": {
+    "v0.3.0": {
+      "repository": "https://github.com/CMTA/CMTAT-Confidential",
+      "commit": "463087cf99052235f56818617ac9548295be2f65",
+      "path": "contracts/vendor/cmtat-confidential-v0.3.0",
+      "audit": "https://www.openzeppelin.com/news/cmtat-confidential-audit",
+      "status": "audited by OpenZeppelin (report published 21 July 2026)"
+    },
+    "v1.0.0": {
+      "repository": "https://github.com/CMTA/CMTAT-Confidential",
+      "commit": "285ed93721dfbbc147932bd450aa057126e70e84",
+      "path": "contracts/vendor/cmtat-confidential-v1.0.0",
+      "audit": null,
+      "status": "audit status not confirmed: testnet only until confirmed"
+    }
+  }
+}

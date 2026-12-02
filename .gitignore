@@ -1,0 +1,22 @@
+# Secrets and local configuration: never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.keystore
+secrets/
+keys/
+
+# Dependencies and build output
+node_modules/
+coverage/
+dist/
+out/
+cache/
+
+# OS and editor files
+.DS_Store
+.idea/
+.vscode/

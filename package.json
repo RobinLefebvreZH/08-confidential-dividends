@@ -1,0 +1,12 @@
+{
+  "name": "confidential-dividends",
+  "version": "0.1.0",
+  "description": "Confidential dividend distribution on tokenised shares with correct Swiss withholding tax (VStG).",
+  "license": "Apache-2.0",
+  "author": "Robin Gregory Lefebvre (https://github.com/RobinLefebvreZH)",
+  "repository": { "type": "git", "url": "https://github.com/RobinLefebvreZH/08-confidential-dividends.git" },
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "scripts": { "test": "node --test test/*.test.js" }
+}
