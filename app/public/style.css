@@ -81,3 +81,4 @@ input.amount { width: 90px; font-size: 13px; }
 .figures dt { color: var(--quiet); }
 .figures dd { text-align: right; font-variant-numeric: tabular-nums; }
 .phase { color: var(--mid); }
+[hidden] { display: none !important; }
