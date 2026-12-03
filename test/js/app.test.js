@@ -14,7 +14,7 @@ import { request } from 'node:http';
 import { Store } from '../../app/store.js';
 import { DividendService, rappenOf } from '../../app/service.js';
 import { createApp } from '../../app/server.js';
-import { loadDeployment } from '../../app/deployment.js';
+import { loadDeployment, recordDistribution, previousDividends } from '../../app/deployment.js';
 import { computeEntitlement } from '../../src/withholding.js';
 import { verifyStatement } from '../../src/statement.js';
 
@@ -31,7 +31,7 @@ const ACCOUNTS = { company: COMPANY, a: A, b: B };
 
 // Clear values behind handles, with an access list per handle.
 class FakeChain {
-  n = 0; values = {}; acl = {}; sent = [];
+  n = 0; values = {}; acl = {}; sent = []; current = DIVIDEND; deployed = []; dps = DPS;
   paused = false; claimsOpen = false; recordTime = 0n; claimCount = 0n;
   shares = { [A]: 1250n, [B]: 30n }; observer = {}; claimed = {}; ent = {};
   chf = { [COMPANY]: 0n, [A]: 0n, [B]: 0n }; operator = false; totals = [ZERO, ZERO, ZERO]; sums = [0n, 0n, 0n];
@@ -45,17 +45,26 @@ class FakeChain {
     const [x, y] = args;
     if (to === SHARES && sig.startsWith('paused')) return String(this.paused);
     if (to === SHARES && sig.startsWith('observer')) return this.observer[x] ?? ZERO_ADDRESS;
-    if (to === DIVIDEND && sig.startsWith('claimsOpen')) return String(this.claimsOpen);
-    if (to === DIVIDEND && sig.startsWith('recordTime')) return `${this.recordTime}`;
-    if (to === DIVIDEND && sig.startsWith('claimCount')) return `${this.claimCount}`;
-    if (to === DIVIDEND && sig.startsWith('claimed')) return String(!!this.claimed[x]);
-    if (to === DIVIDEND && sig.startsWith('entitlementOf')) return (this.ent[x] ?? [ZERO, ZERO, ZERO, ZERO]).join('\n');
-    if (to === DIVIDEND && sig.startsWith('totals')) return this.totals.join('\n');
-    if (to === CHF && sig.startsWith('isOperator')) return String(x === COMPANY && y === DIVIDEND && this.operator);
+    if (to === this.current && sig.startsWith('claimsOpen')) return String(this.claimsOpen);
+    if (to === this.current && sig.startsWith('recordTime')) return `${this.recordTime}`;
+    if (to === this.current && sig.startsWith('claimCount')) return `${this.claimCount}`;
+    if (to === this.current && sig.startsWith('claimed')) return String(!!this.claimed[x]);
+    if (to === this.current && sig.startsWith('entitlementOf')) return (this.ent[x] ?? [ZERO, ZERO, ZERO, ZERO]).join('\n');
+    if (to === this.current && sig.startsWith('totals')) return this.totals.join('\n');
+    if (to === this.current && sig.startsWith('MAX_SHARES_PER_HOLDER')) return '1000000 [1e6]';
+    if (to === CHF && sig.startsWith('isOperator')) return String(x === COMPANY && y === this.current && this.operator);
     if (to === CHF && sig.startsWith('confidentialBalanceOf')) return this.#handle(this.chf[x], x);
     throw new Error(`unexpected call ${sig}`);
   }
   async blockNumber() { return '12345'; }
+  async deploy(account, bytecode, sig, args) {
+    this.sent.push({ account, sig });
+    this.deployed.push({ bytecode, sig, args });
+    this.dps = BigInt(args[3]);
+    this.current = `0x${String(this.deployed.length).repeat(40)}`;
+    Object.assign(this, { claimsOpen: false, recordTime: 0n, claimCount: 0n, claimed: {}, ent: {}, operator: false, totals: [ZERO, ZERO, ZERO], sums: [0n, 0n, 0n] });
+    return { tx: `0x${'f'.repeat(64)}`, address: this.current };
+  }
   async send(account, to, sig, args = []) {
     const from = ACCOUNTS[account];
     this.sent.push({ account, to, sig });
@@ -64,12 +73,12 @@ class FakeChain {
     else if (to === SHARES && sig === 'pause()') this.paused = true;
     else if (to === SHARES && sig === 'unpause()') this.paused = false;
     else if (to === SHARES && sig.startsWith('setObserver')) { if (args[0] !== from) throw new Error('Unauthorized'); this.observer[args[0]] = args[1]; }
-    else if (to === DIVIDEND && sig === 'openClaims()') { if (!this.paused || this.recordTime) throw new Error('revert'); this.claimsOpen = true; this.recordTime = 1764590400n; }
-    else if (to === DIVIDEND && sig === 'closeClaims()') this.claimsOpen = false;
-    else if (to === DIVIDEND && sig === 'claim()') {
-      if (!this.claimsOpen || this.claimed[from] || this.observer[from] !== DIVIDEND) throw new Error('revert');
+    else if (to === this.current && sig === 'openClaims()') { if (!this.paused || this.recordTime) throw new Error('revert'); this.claimsOpen = true; this.recordTime = 1764590400n; }
+    else if (to === this.current && sig === 'closeClaims()') this.claimsOpen = false;
+    else if (to === this.current && sig === 'claim()') {
+      if (!this.claimsOpen || this.claimed[from] || this.observer[from] !== this.current) throw new Error('revert');
       this.claimed[from] = true; this.claimCount += 1n;
-      const e = computeEntitlement(this.shares[from], DPS);
+      const e = computeEntitlement(this.shares[from], this.dps);
       const paid = this.operator && this.chf[COMPANY] >= e.net ? e.net : 0n;
       this.chf[COMPANY] -= paid; this.chf[from] += paid;
       this.ent[from] = [e.gross, e.tax, e.net, paid].map((v) => this.#handle(v, from, COMPANY));
@@ -94,6 +103,7 @@ class FakeFhe {
 
 async function start() {
   const chain = new FakeChain();
+  const records = [];
   const dir = mkdtempSync(join(tmpdir(), 'cdv-test-'));
   const service = new DividendService({
     cast: chain, fhe: new FakeFhe(chain), store: new Store(dir), dividendPerShare: DPS,
@@ -101,6 +111,8 @@ async function start() {
     company: { name: 'Company', account: 'company', address: COMPANY },
     holders: [{ name: 'Holder A', account: 'a', address: A }, { name: 'Holder B', account: 'b', address: B }],
     companyInfo: { name: 'Pilot company (synthetic)', uid: 'CHE-000.000.000' },
+    dividendBytecode: () => '0x6080',
+    recordDistribution: (address, dps) => records.push([address, dps]),
   });
   const app = createApp({ service });
   const port = await app.listen(0);
@@ -112,7 +124,7 @@ async function start() {
     });
     return { status: res.status, body: await res.json() };
   };
-  return { app, call, chain, dir, port };
+  return { app, call, chain, dir, port, records };
 }
 
 test('fund, close the register, claim, read own figures, reconcile, sign, end', async () => {
@@ -242,4 +254,45 @@ test('the deployment record is taken from the forge broadcast once, then kept', 
   const d = loadDeployment(root, { SHARE_REGISTER_ADDRESS: SHARES });
   assert.deepEqual(d.contracts, { shareRegister: SHARES, testChf: CHF, dividend: DIVIDEND });
   assert.deepEqual(JSON.parse(readFileSync(join(root, 'deployments', 'sepolia.json'), 'utf8')), d);
+});
+
+test('a new distribution is a new contract on the same register; holders opt in again and are paid again', async () => {
+  const { app, call, chain, records } = await start();
+  try {
+    assert.match((await call('/api/new-distribution', { chfPerShare: '1.00' })).body.blocked, /not started/);
+    await call('/api/fund', { amount: '5000' });
+    await call('/api/open', {});
+    await call(`/api/holders/${A}/claim`, {});
+    assert.match((await call('/api/new-distribution', { chfPerShare: '1.00' })).body.blocked, /End the current distribution/);
+    await call('/api/end', {});
+    for (const chfPerShare of ['0', '100.01', '1.234', 'x']) assert.equal((await call('/api/new-distribution', { chfPerShare })).status, 400);
+
+    const r = (await call('/api/new-distribution', { chfPerShare: '1.00' })).body;
+    assert.equal(r.txs.length, 2);
+    assert.deepEqual(chain.deployed[0].args, [SHARES, CHF, COMPANY, 100n, 1000000n]);
+    assert.equal(chain.deployed[0].sig, 'constructor(address,address,address,uint64,uint64)');
+    assert.deepEqual(records, [[r.address, 100n]]);
+    const s = (await call('/api/status')).body;
+    assert.equal(s.distribution, 2);
+    assert.equal(s.phase, 'not started');
+    assert.equal(s.funded, true);
+    assert.ok(s.holders.every((h) => !h.optedIn && !h.otherObserver && !h.claimed));
+
+    await call('/api/open', {});
+    assert.equal((await call(`/api/holders/${A}/claim`, {})).body.txs.length, 2);
+    const f = (await call(`/api/holders/${A}/figures`, {})).body;
+    assert.deepEqual([f.gross, f.tax, f.net, f.paid], ['125000', '43750', '81250', '81250']);
+    assert.equal(f.balance, String(195000n + 81250n));
+  } finally { await app.close(); }
+});
+
+test('the deployment record keeps every distribution', () => {
+  const root = mkdtempSync(join(tmpdir(), 'cdv-rec-'));
+  mkdirSync(join(root, 'deployments'));
+  writeFileSync(join(root, 'deployments', 'sepolia.json'), JSON.stringify({ contracts: { shareRegister: SHARES, testChf: CHF, dividend: DIVIDEND } }));
+  const D2 = `0x${'2'.repeat(40)}`;
+  const d = recordDistribution(D2, 100n, root, new Date('2026-12-03T12:00:00Z'));
+  assert.equal(d.contracts.dividend, D2);
+  assert.deepEqual(d.distributions.map((x) => x.address), [DIVIDEND, D2]);
+  assert.deepEqual(previousDividends(loadDeployment(root, {})), [DIVIDEND]);
 });

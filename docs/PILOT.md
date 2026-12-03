@@ -12,7 +12,8 @@ The goal is a working proof of concept that shows the direction has real potenti
 - Done: `ConfidentialDividend`, kept small because it is new code to audit, with contract tests in Zama's FHE simulator equal to `src/withholding.js` to the centime.
 - Done: deployment script for a synthetic test CHF (the audited CMTAT-Confidential v0.3.0) and the dividend contract, on the share register of the 07 pilot.
 - Done: local interface for the company and the holders, and signed holder statements.
-- To do: run three test distributions on Sepolia (three deployments) and compare each holder's figures with `src/withholding.js`.
+- Done: "start a new distribution" in the interface, so that several test distributions run on one deployment.
+- To do: run three test distributions on Sepolia and compare each holder's figures with `src/withholding.js`.
 
 **Gate 1:** all tests green in CI, no personal data anywhere, a short pilot report added to `docs/`.
 

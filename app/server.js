@@ -73,6 +73,7 @@ export function createApp({ service, explorer = 'https://sepolia.etherscan.io', 
         if (p[1] === 'open') return send(res, 200, await service.openDistribution());
         if (p[1] === 'end') return send(res, 200, await service.endDistribution());
         if (p[1] === 'totals') return send(res, 200, await service.totals());
+        if (p[1] === 'new-distribution') return send(res, 200, await service.newDistribution(body.chfPerShare));
       }
       return send(res, 404, { error: 'Not found' });
     } catch (err) {

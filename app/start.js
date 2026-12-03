@@ -17,7 +17,7 @@ import { ZamaClient } from './fhe.js';
 import { Store, defaultStateDir } from './store.js';
 import { DividendService } from './service.js';
 import { createApp } from './server.js';
-import { loadDeployment } from './deployment.js';
+import { loadDeployment, dividendBytecode, previousDividends, recordDistribution } from './deployment.js';
 
 
 function need(name) {
@@ -93,6 +93,9 @@ if (process.platform === 'darwin') { try { execFileSync('tmutil', ['addexclusion
 
 const service = new DividendService({
   cast, fhe, store, contracts, dividendPerShare,
+  previous: previousDividends(d),
+  dividendBytecode: () => dividendBytecode(),
+  recordDistribution: (address, dps) => recordDistribution(address, dps),
   company: { name: 'Company', account: companyAccount, address: companyAddress },
   holders,
   companyInfo: { name: process.env.COMPANY_NAME || 'Pilot company (synthetic)', uid: process.env.COMPANY_UID || 'CHE-000.000.000' },

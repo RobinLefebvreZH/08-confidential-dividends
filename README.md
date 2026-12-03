@@ -83,7 +83,8 @@ The terminal asks once for each keystore password (company, then holders; Enter 
 4. **my figures**: the holder alone decrypts its shares, gross, tax, net, amount received and test CHF balance;
 5. **read the totals**: the company decrypts the totals and sees the reconciliation for its withholding tax return;
 6. **sign statement**: the company decrypts a holder's figures, checks them against `src/withholding.js` and signs a dividend statement (Ed25519);
-7. **close claims for good and reopen the register**: ends the distribution and unpauses the share token.
+7. **close claims for good and reopen the register**: ends the distribution and unpauses the share token;
+8. **start a new distribution**: deploys a new dividend contract (about 1.1 million gas) with the dividend per share you enter, on the same share register and test CHF, and lets it pay from the company's remaining test CHF. Holders opt in and claim again. Every distribution is kept in `deployments/sepolia.json`.
 
 To check a transaction yourself on [sepolia.etherscan.io](https://sepolia.etherscan.io), no key is needed. To verify the contracts' source code there, you need a free Etherscan API key, which you can create at [etherscan.io/apis](https://etherscan.io/apis), then run `forge verify-contract` as described in the [Foundry documentation](https://getfoundry.sh/forge/reference/forge-verify-contract/).
 
@@ -91,6 +92,7 @@ To check a transaction yourself on [sepolia.etherscan.io](https://sepolia.ethers
 
 - **Record date by closing the register.** The company pauses the share token, then opens claims; holdings cannot move while claims are open. The audited CMTAT-Confidential has no encrypted snapshot, and writing one would add unaudited code to the most sensitive part. Pausing uses a function that is already audited. The price: share transfers stop during the distribution.
 - **Claims end for good.** Once the register is reopened, the first claim closes the distribution even if the company forgot to, so that a second closing can never start a second payout on moved holdings.
+- **One contract per distribution.** "Start a new distribution" deploys a fresh dividend contract instead of reopening the old one. Each contract can still pay only once, so the guarantee against double payment stays in the contract and no new on-chain code is needed. The test CHF is reused, so a new distribution costs about 1.1 million gas instead of about 6 million.
 - **Holders opt in and claim.** The contract can compute on a holder's encrypted balance only if the holder grants it, by naming it as observer on the share token. No one else can grant that access, which matches the holder's control over its own data.
 - **Audited payment token.** The test CHF is CMTAT-Confidential v0.3.0 (light variant), with 2 decimals so that amounts are in Rappen, like `src/withholding.js`.
 - **No overflow under encryption.** Encrypted arithmetic wraps silently. The constructor refuses any dividend per share for which the largest allowed holding times the dividend times 35 does not fit in 64 bits, and a holding above that bound is paid nothing rather than a wrong amount.
@@ -103,7 +105,7 @@ Copy `.env.example` to `.env`. `.env` is ignored by git and must never contain a
 ## Known limitations
 
 - **Share transfers stop during the distribution.** Pausing the 07 share token also pauses the 07 interface's transfers until step 7.
-- **Opting in uses the holder's single personal observer slot.** A holder who already gave that slot to someone else must choose; the interface refuses to replace it on its own. The grant cannot be withdrawn for values the contract could already read (finding of the OpenZeppelin audit of CMTAT-Confidential).
+- **Opting in uses the holder's single personal observer slot.** A holder who already gave that slot to someone else must choose; the interface refuses to replace it on its own, except when the slot holds an earlier dividend contract of this pilot. The grant cannot be withdrawn for values the contract could already read (finding of the OpenZeppelin audit of CMTAT-Confidential).
 - **A claim with too little funding pays zero, once.** The payment token moves zero instead of failing, so as not to reveal balances; the contract records what was actually paid, and the totals show what is still owed, which the company must settle off-chain. Fund before opening claims.
 - **Totals are encrypted 64-bit sums.** With the pilot's bound of 1,000,000 shares per holder at CHF 2.40, they stay exact for any realistic register (over 70 billion holders at the maximum holding). A much larger dividend per share lowers that margin; the constructor only checks one holder.
 - **Dependence on the Zama key management service.** Every decryption goes through it. If it is down, the signed statements are the fallback.

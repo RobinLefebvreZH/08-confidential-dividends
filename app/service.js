@@ -11,6 +11,9 @@ import { computeEntitlement, reconcile } from '../src/withholding.js';
 import { buildDividendStatement, signStatement } from '../src/statement.js';
 
 const MAX_FUNDING_RAPPEN = 100_000_000n; // CHF 1,000,000 for the pilot
+const MAX_DIVIDEND_RAPPEN = 10_000n; // CHF 100 per share for the pilot
+const UINT64_MAX = 2n ** 64n - 1n;
+const DIVIDEND_CONSTRUCTOR = 'constructor(address,address,address,uint64,uint64)';
 const OPERATOR_DAYS = 30;
 const ZERO_ADDRESS = `0x${'0'.repeat(40)}`;
 
@@ -19,20 +22,22 @@ const same = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLow
 const lines = (out) => String(out).trim().split('\n').map((l) => l.trim());
 
 // "1250.5" CHF to 125050 Rappen, without floats.
-export function rappenOf(value) {
+export function rappenOf(value, max = MAX_FUNDING_RAPPEN) {
   const m = /^([0-9]{1,7})(?:\.([0-9]{1,2}))?$/.exec(String(value).trim());
   if (!m) throw new Error('Amount: CHF with at most two decimals, for example 1250.50');
   const n = BigInt(m[1]) * 100n + BigInt((m[2] ?? '').padEnd(2, '0'));
   if (n === 0n) throw new Error('Amount: more than zero');
-  if (n > MAX_FUNDING_RAPPEN) throw new Error('Amount too large for the pilot');
+  if (n > max) throw new Error('Amount too large for the pilot');
   return n;
 }
 
 export class DividendService {
-  #cast; #fhe; #store; #c; #company; #holders; #companyInfo; #chainId; #dps;
+  #cast; #fhe; #store; #c; #company; #holders; #companyInfo; #chainId; #dps; #previous; #bytecode; #record;
 
   // contracts: { shares, chf, dividend }; company and holders: { name, account, address }
-  constructor({ cast, fhe, store, contracts, company, holders, companyInfo, dividendPerShare, chainId = 11155111 }) {
+  // previous: addresses of earlier dividend contracts of this pilot (deployments/sepolia.json)
+  // dividendBytecode(): compiled ConfidentialDividend; recordDistribution(address, dps): keeps the record
+  constructor({ cast, fhe, store, contracts, company, holders, companyInfo, dividendPerShare, chainId = 11155111, previous = [], dividendBytecode, recordDistribution }) {
     this.#cast = cast;
     this.#fhe = fhe;
     this.#store = store;
@@ -42,6 +47,9 @@ export class DividendService {
     this.#companyInfo = companyInfo;
     this.#dps = BigInt(dividendPerShare);
     this.#chainId = chainId;
+    this.#previous = new Set(previous.map((a) => a.toLowerCase()));
+    this.#bytecode = dividendBytecode;
+    this.#record = recordDistribution;
   }
 
   #holder(address) {
@@ -77,7 +85,7 @@ export class DividendService {
         name: h.name,
         address: h.address,
         optedIn: same(observer, this.#c.dividend),
-        otherObserver: !same(observer, this.#c.dividend) && !same(observer, ZERO_ADDRESS),
+        otherObserver: !same(observer, this.#c.dividend) && !same(observer, ZERO_ADDRESS) && !this.#previous.has(String(observer).trim().toLowerCase()),
         claimed: yes(await this.#cast.call(this.#c.dividend, 'claimed(address)(bool)', [h.address])),
         netHandle: (await this.#entitlementHandles(h.address))[2],
       });
@@ -89,6 +97,8 @@ export class DividendService {
       claimCount: s.claimCount.toString(),
       funded: s.funded,
       dividendPerShare: this.#dps.toString(),
+      dividend: this.#c.dividend,
+      distribution: this.#previous.size + 1,
       holders,
     };
   }
@@ -127,6 +137,26 @@ export class DividendService {
     return { txs };
   }
 
+  // A new distribution is a new dividend contract on the same share register and test CHF.
+  // Each contract still pays only once, so no holder can be paid twice for the same dividend.
+  async newDistribution(chfPerShare) {
+    const dps = rappenOf(chfPerShare, MAX_DIVIDEND_RAPPEN);
+    const s = await this.#state();
+    if (s.recordTime === 0n) return { blocked: 'The current distribution has not started yet: use it first.' };
+    if (s.claimsOpen || s.registerClosed) return { blocked: 'End the current distribution first (step 4), so that the register is open again.' };
+    const maxShares = firstInt(await this.#cast.call(this.#c.dividend, 'MAX_SHARES_PER_HOLDER()(uint64)'));
+    if (maxShares * dps * 35n > UINT64_MAX) return { blocked: 'Dividend per share too large for the holding bound.' };
+    const { tx, address } = await this.#cast.deploy(this.#company.account, this.#bytecode(), DIVIDEND_CONSTRUCTOR, [this.#c.shares, this.#c.chf, this.#company.address, dps, maxShares]);
+    this.#previous.add(this.#c.dividend.toLowerCase());
+    this.#c.dividend = address;
+    this.#dps = dps;
+    this.#record(address, dps);
+    // The company's remaining test CHF can pay the new dividend; fund more if it is not enough.
+    const until = Math.floor(Date.now() / 1000) + OPERATOR_DAYS * 86400;
+    const op = await this.#cast.send(this.#company.account, this.#c.chf, 'setOperator(address,uint48)', [address, until]);
+    return { txs: [tx, op], address };
+  }
+
   // The holder names the dividend contract as observer of its share balance, then claims.
   async claim(address) {
     const h = this.#holder(address);
@@ -135,7 +165,8 @@ export class DividendService {
     if (yes(await this.#cast.call(this.#c.dividend, 'claimed(address)(bool)', [h.address]))) return { blocked: `${h.name} has already claimed.` };
     const txs = [];
     const observer = await this.#cast.call(this.#c.shares, 'observer(address)(address)', [h.address]);
-    if (!same(observer, this.#c.dividend) && !same(observer, ZERO_ADDRESS)) {
+    // An earlier dividend contract of this pilot may be replaced; anyone else's slot may not.
+    if (!same(observer, this.#c.dividend) && !same(observer, ZERO_ADDRESS) && !this.#previous.has(String(observer).trim().toLowerCase())) {
       return { blocked: `${h.name} already has another observer (${observer.trim()}). Opting in would replace it: ${h.name} must decide that itself.` };
     }
     if (!same(observer, this.#c.dividend)) {

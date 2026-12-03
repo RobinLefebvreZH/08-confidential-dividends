@@ -76,7 +76,7 @@ async function render() {
     'claims open': `Claims open since the record date, ${new Date(s.recordTime).toLocaleString('de-CH')}. The share register is closed.`,
     ended: `Ended after ${s.claimCount} claim(s). The share register is ${s.registerClosed ? 'still closed' : 'open again'}.`,
   }[s.phase];
-  document.getElementById('phase').textContent = `${phase} Gross dividend ${chf(s.dividendPerShare)} per share. Payment ${s.funded ? 'funded' : 'not funded yet'}.`;
+  document.getElementById('phase').textContent = `Distribution ${s.distribution}. ${phase} Gross dividend ${chf(s.dividendPerShare)} per share. Payment ${s.funded ? 'funded' : 'not funded yet'}.`;
 
   const pub = document.querySelector('#holder-table tbody');
   const claims = document.querySelector('#claim-table tbody');
@@ -146,6 +146,12 @@ document.getElementById('fund').onclick = () => {
   return action('company-status', 'Encrypting the amount, minting test CHF to the company, then naming the dividend contract as operator…', 'fund', { amount }, `Funded with ${amount} test CHF, amount encrypted on-chain:`)();
 };
 document.getElementById('open').onclick = action('company-status', 'Pausing the share token (record date), then opening claims…', 'open', {}, 'Register closed and claims open:');
+document.getElementById('new').onclick = () => {
+  const chfPerShare = document.getElementById('new-dps').value;
+  document.getElementById('totals-figures').hidden = true;
+  document.getElementById('holder-figures').hidden = true;
+  return action('company-status', 'Deploying a new dividend contract, then letting it pay from the company\'s test CHF…', 'new-distribution', { chfPerShare }, `New distribution at CHF ${chfPerShare} per share:`)();
+};
 document.getElementById('end').onclick = action('company-status', 'Closing claims for good, then reopening the share register…', 'end', {}, 'Distribution ended and register reopened:');
 
 document.getElementById('totals').onclick = () => busy(async () => {

@@ -33,3 +33,26 @@ export function loadDeployment(root = ROOT, env = process.env) {
   writeFileSync(file, `${JSON.stringify(d, null, 2)}\n`);
   return d;
 }
+
+// Compiled ConfidentialDividend from `forge build`, to deploy a new distribution from the interface.
+export function dividendBytecode(root = ROOT) {
+  const file = join(root, 'out', 'foundry', 'ConfidentialDividend.sol', 'ConfidentialDividend.json');
+  if (!existsSync(file)) throw new Error('Compiled contract not found: run forge build first.');
+  return JSON.parse(readFileSync(file, 'utf8')).bytecode.object;
+}
+
+// Earlier dividend contracts, oldest first, and the current one in contracts.dividend.
+export function previousDividends(d) {
+  return (d.distributions ?? []).map((x) => x.address).filter((a) => a.toLowerCase() !== d.contracts.dividend.toLowerCase());
+}
+
+// Keeps every distribution in deployments/sepolia.json, the public record of the pilot.
+export function recordDistribution(address, dividendPerShare, root = ROOT, now = new Date()) {
+  const file = join(root, 'deployments', 'sepolia.json');
+  const d = JSON.parse(readFileSync(file, 'utf8'));
+  d.distributions ??= [{ address: d.contracts.dividend, dividendPerShareRappen: null, createdAt: null }];
+  d.distributions.push({ address, dividendPerShareRappen: String(dividendPerShare), createdAt: now.toISOString() });
+  d.contracts.dividend = address;
+  writeFileSync(file, `${JSON.stringify(d, null, 2)}\n`);
+  return d;
+}

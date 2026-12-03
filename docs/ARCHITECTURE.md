@@ -21,6 +21,7 @@
    - net = gross − tax, paid from the company's test CHF (Art. 14 para. 1 VStG).
 5. The company decrypts the totals for its withholding tax return, pays the tax to the ESTV (off-chain) and signs a dividend statement for each holder (Art. 14 para. 2 VStG).
 6. The company closes claims for good and unpauses the share token.
+7. For the next dividend, the interface deploys a new `ConfidentialDividend` on the same share register and test CHF. One contract, one payout.
 
 ## Who decrypts what
 

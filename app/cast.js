@@ -76,6 +76,16 @@ export class Cast {
     if (receipt.status !== '0x1') throw new Error(`Transaction failed: ${receipt.transactionHash}`);
     return receipt.transactionHash;
   }
+
+  // Deploys a contract from its compiled bytecode and waits for the receipt. Returns
+  // { tx, address }. Options come before --create, as cast requires.
+  async deploy(account, bytecode, constructorSig, args = []) {
+    if (!/^0x[0-9a-fA-F]+$/.test(bytecode)) throw new Error('Invalid bytecode');
+    const out = await this.#run(['send', '--rpc-url', this.#rpcUrl, ...this.#keystore(account), '--priority-gas-price', priorityFee(), '--json', '--create', bytecode, constructorSig, ...args.map(String)], 300_000);
+    const receipt = JSON.parse(out);
+    if (receipt.status !== '0x1' || !ADDRESS.test(receipt.contractAddress ?? '')) throw new Error(`Deployment failed: ${receipt.transactionHash}`);
+    return { tx: receipt.transactionHash, address: receipt.contractAddress };
+  }
 }
 
 // `cast call` prints numbers as "123 [1.23e2]"; keep the exact integer.
