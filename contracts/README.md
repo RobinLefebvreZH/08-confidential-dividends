@@ -1,16 +1,18 @@
 # Contracts
 
-No custom token contract is written. Each pilot deploys the audited **CMTAT-Confidential** library of the Capital Markets and Technology Association, in two variants kept side by side:
+Only one contract is own code: [`src/ConfidentialDividend.sol`](src/ConfidentialDividend.sol), about 160 lines, not audited. Every token is the audited **CMTAT-Confidential** library of the Capital Markets and Technology Association:
 
 | Variant | Commit | Status | Use |
 |---|---|---|---|
-| `v0.3.0` (default) | `463087c` | Audited by OpenZeppelin ([report](https://www.openzeppelin.com/news/cmtat-confidential-audit)) | Sepolia pilot, and the only candidate for mainnet |
-| `v1.0.0` | `285ed93` | Audit status not confirmed | Sepolia only, to compare behaviour and prepare an upgrade |
+| `v0.3.0` (default) | `463087c` | Audited by OpenZeppelin ([report](https://www.openzeppelin.com/news/cmtat-confidential-audit)) | Share token of the 07 pilot; test CHF of this pilot (light variant) |
+| `v1.0.0` | `285ed93` | Audit status not confirmed | Kept for comparison, not deployed |
 
-Both are vendored as git submodules under `contracts/vendor/` (see `versions.json`). The constructor is identical in both variants (name, symbol, contract URI, decimals, admin, extra information), so one parameter file serves both: copy `deployment.sepolia.example.json` and change `variant`.
+Both are vendored as git submodules under `contracts/vendor/` (see `versions.json`) and used unmodified. `npm run setup:contracts` fetches them with their own libraries.
 
-Network: Ethereum Sepolia, where the Zama Protocol (FHEVM) is deployed; Ethereum mainnet later, which requires a Zama Relayer API key. Contract addresses of the Zama Protocol: https://docs.zama.org/protocol/protocol-apps/addresses
+Compiler settings are those of the audited library: solc 0.8.34, optimizer 200 runs, EVM prague. Foundry (`foundry.toml`) builds and deploys; Hardhat (`hardhat.config.cjs`) runs the tests in Zama's FHE simulator, because that simulator exists only as a Hardhat plugin. Both resolve `@fhevm/solidity` and OpenZeppelin from `node_modules`, at the versions the library pins.
 
-Deployment scripts are the first task of the Sepolia pilot ([docs/PILOT.md](../docs/PILOT.md)). They will use the toolchain shipped with each vendored variant, so that the audited code is compiled exactly as audited.
+`src/test/VendorTokens.sol` only makes the two vendored tokens available to the tests.
 
-Licence of the vendored code: MPL-2.0. It is used unmodified.
+Network: Ethereum Sepolia, where the Zama Protocol is deployed. Contract addresses of the Zama Protocol: https://docs.zama.org/protocol/protocol-apps/addresses/testnet/sepolia
+
+Licence of the vendored code: MPL-2.0.

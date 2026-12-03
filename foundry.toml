@@ -1,0 +1,17 @@
+# Deployment only. Tests run in Zama's FHE simulator with Hardhat (npm run test:contracts).
+# Same compiler settings as the audited CMTAT-Confidential v0.3.0.
+[profile.default]
+src = "contracts/src"
+script = "script"
+test = "test/foundry"
+out = "out/foundry"
+cache_path = "cache/foundry"
+libs = ["lib", "node_modules"]
+solc = "0.8.34"
+evm_version = "prague"
+optimizer = true
+optimizer_runs = 200
+auto_detect_remappings = false
+
+[rpc_endpoints]
+sepolia = "${SEPOLIA_RPC_URL}"

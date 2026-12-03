@@ -11,9 +11,12 @@ This list is meant to be read before each milestone. Items are removed only when
 
 ## Technical
 
-- Snapshots of encrypted balances are not in the audited CMTAT-Confidential scope and must be designed and reviewed.
-- FHE cost grows with the number of holders. A few hundred is fine; thousands may need batching.
-- Which confidential CHF stablecoin, and under which FINMA status of its issuer?
+- **Record date by pause.** Share transfers stop for the whole claim period. An encrypted snapshot would avoid that, but it is not in the audited CMTAT-Confidential scope and would have to be designed and audited.
+- **Observer slot.** Opting in uses the holder's only personal observer slot on the share token. A dedicated access grant for distributions would be cleaner; to raise with the CMTA.
+- **Underfunding.** A claim made before the company has funded enough is paid zero and cannot be repeated. The pilot shows the amount owed; a production version needs either a funding check before opening claims or a second, top-up claim.
+- **Cost per holder.** Each claim is one transaction with about fifteen encrypted operations, including the payment. Zama caps the encrypted work per transaction; the first claims on Sepolia will show the margin. A few hundred holders are fine; thousands would call for batching and a fee budget.
+- **Which confidential CHF stablecoin**, and under which FINMA status of its issuer?
+- **Hardhat 2 advisories.** The test tools carry known advisories without a fix in Hardhat 2. Moving to Hardhat 3 depends on Zama's plugin supporting it.
 
 ## Common to all six projects
 

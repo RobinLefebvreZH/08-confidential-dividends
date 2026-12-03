@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="session-token" content="__TOKEN__">
+  <title>Confidential Dividends Pilot</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <span class="name">Confidential Dividends Pilot</span>
+    <nav><a href="#public">public view</a><a href="#company">company</a><a href="#holders">holders</a><a href="#statements">statements</a></nav>
+  </header>
+
+  <main>
+    <p class="lead">A dividend paid on encrypted share balances. Each holder receives its net amount after 35 % withholding tax, and nobody else learns it. <span class="q">The company still sees what it needs for its return to the Federal Tax Administration.</span></p>
+    <p class="sub">Sepolia test network · Zama Protocol · CMTAT-Confidential v0.3.0 · synthetic data only · not audited</p>
+
+    <section id="public">
+      <h2>Public view</h2>
+      <p id="phase" class="phase"></p>
+      <p class="quiet">What anyone can read on-chain: the phase, who opted in, who claimed, and encrypted handles. Never an amount.</p>
+      <table id="holder-table">
+        <thead><tr><th>Holder</th><th>Address</th><th>Opted in</th><th>Claimed</th><th>Encrypted net amount</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p id="public-status" class="status" role="status"></p>
+    </section>
+
+    <section id="company">
+      <h2>Company</h2>
+      <div class="line"><span>1. Fund</span><input id="fund-amount" class="amount" type="text" inputmode="decimal" value="5000.00"><span>test CHF, then let the dividend contract pay from it</span><button id="fund">fund</button></div>
+      <div class="line"><span>2. Record date</span><button id="open">close the register and open claims</button><span class="quiet">share transfers stop until step 4</span></div>
+      <div class="line"><span>3. Return</span><button id="totals">read the totals</button><span class="quiet">decrypted for the company only</span></div>
+      <dl id="totals-figures" class="figures" hidden></dl>
+      <div class="line"><span>4. End</span><button id="end" class="danger">close claims for good and reopen the register</button></div>
+      <p id="company-status" class="status" role="status"></p>
+    </section>
+
+    <section id="holders">
+      <h2>Holders</h2>
+      <p class="quiet">Opting in names the dividend contract as observer of the holder's share balance, so that it can compute on the encrypted value. It uses the holder's single personal observer slot.</p>
+      <table id="claim-table">
+        <thead><tr><th>Holder</th><th>Address</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <dl id="holder-figures" class="figures" hidden></dl>
+      <p id="holder-status" class="status" role="status"></p>
+    </section>
+
+    <section id="statements">
+      <h2>Signed dividend statements</h2>
+      <p class="quiet">What the holder needs to claim the refund of the withholding tax (Art. 14 para. 2 VStG), signed by the company (Ed25519). Only its SHA-256 digest would ever go on-chain.</p>
+      <p id="no-statements" class="quiet">None yet.</p>
+      <table id="statement-table" hidden>
+        <thead><tr><th>Holder</th><th>Shares</th><th>Gross</th><th>Tax</th><th>Net</th><th>Record date</th><th>SHA-256</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+  </main>
+
+  <footer>Art. 4, 13 and 14 VStG in full, in German and French: docs/LEGAL_BASIS.md. Zama's technology is free for research and prototyping; commercial use needs Zama's patent licence.</footer>
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

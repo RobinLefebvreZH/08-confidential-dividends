@@ -1,0 +1,83 @@
+:root { --ink: #111; --mid: #555; --quiet: #8a8a8a; --line: #e6e6e6; --ok: #2e6b3a; --alert: #a3332b; }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: #fff; color: var(--ink);
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 12px; line-height: 1.6; letter-spacing: 0.04em;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--ink); text-decoration: none; border-bottom: 1px solid transparent; }
+a:hover { border-bottom-color: var(--ink); }
+
+header { display: flex; justify-content: space-between; align-items: baseline; padding: 28px 32px; }
+.name { letter-spacing: 0.18em; text-transform: uppercase; font-size: 11px; }
+nav a { margin-left: 22px; color: var(--quiet); font-size: 11px; }
+nav a:hover { color: var(--ink); }
+
+main { max-width: 860px; margin: 0 auto; padding: 8vh 32px 0; }
+.lead { font-size: 15px; line-height: 1.7; letter-spacing: 0.02em; max-width: 640px; margin-bottom: 22px; }
+.lead .q, .q { color: var(--mid); }
+.sub { color: var(--quiet); font-size: 11px; letter-spacing: 0.06em; }
+.quiet { color: var(--quiet); font-size: 11px; margin-bottom: 14px; }
+
+section { padding-top: 72px; }
+section h2 { font-size: 10px; font-weight: 400; text-transform: uppercase; letter-spacing: 0.22em; color: var(--quiet); margin-bottom: 28px; }
+
+form { display: grid; grid-template-columns: 1fr 1fr; gap: 22px 40px; }
+label { display: flex; flex-direction: column; gap: 4px; color: var(--quiet); font-size: 11px; }
+label.check { flex-direction: row; align-items: center; gap: 8px; color: var(--mid); }
+input {
+  font: inherit; font-size: 13px; letter-spacing: 0.02em; color: var(--ink);
+  border: 0; border-bottom: 1px solid var(--line); padding: 6px 0; background: transparent; border-radius: 0;
+}
+input:focus { outline: none; border-bottom-color: var(--ink); }
+input[type="checkbox"] { accent-color: var(--ink); }
+.row { grid-column: 1 / -1; }
+
+button {
+  font: inherit; font-size: 11px; letter-spacing: 0.06em; color: var(--ink);
+  background: none; border: 0; border-bottom: 1px solid var(--ink); padding: 0 0 1px; cursor: pointer;
+}
+button:hover { color: var(--mid); }
+button:focus-visible { outline: 1px solid var(--ink); outline-offset: 3px; }
+button:disabled { color: var(--quiet); border-bottom-color: var(--quiet); cursor: wait; }
+button.danger { color: var(--alert); border-bottom-color: var(--alert); }
+form button[type="submit"] { font-size: 12px; }
+
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-weight: 400; font-size: 10px; text-transform: uppercase; letter-spacing: 0.16em; color: var(--quiet); padding: 0 12px 10px 0; }
+td { border-top: 1px solid var(--line); padding: 12px 12px 12px 0; vertical-align: baseline; }
+td.actions { text-align: right; white-space: nowrap; padding-right: 0; }
+td.actions button { margin-left: 18px; }
+tr.detail td { border-top: 0; padding-top: 0; color: var(--mid); }
+code { font-family: Menlo, monospace; font-size: 11px; letter-spacing: 0; color: var(--mid); }
+
+.status { min-height: 1.6em; margin-top: 18px; color: var(--mid); }
+.ok { color: var(--ok); }
+.error { color: var(--alert); }
+
+footer { max-width: 860px; margin: 0 auto; padding: 72px 32px 40px; color: var(--quiet); font-size: 11px; }
+
+@media (max-width: 600px) {
+  header { padding: 20px 18px; }
+  nav a { margin-left: 14px; }
+  main, footer { padding-left: 18px; padding-right: 18px; }
+  form { grid-template-columns: 1fr; }
+  td.actions { white-space: normal; }
+}
+
+select {
+  font: inherit; font-size: 13px; color: var(--ink); background: transparent;
+  border: 0; border-bottom: 1px solid var(--line); padding: 6px 0; border-radius: 0;
+}
+select:focus { outline: none; border-bottom-color: var(--ink); }
+.line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 14px; margin-bottom: 18px; }
+.line span { color: var(--mid); }
+.attest { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 40px; padding: 8px 0 4px; }
+.attest .note { grid-column: 1 / -1; color: var(--quiet); font-size: 11px; }
+.attest button { justify-self: start; }
+input.amount { width: 90px; font-size: 13px; }
+.figures { display: grid; grid-template-columns: max-content max-content; gap: 4px 28px; margin-top: 18px; }
+.figures dt { color: var(--quiet); }
+.figures dd { text-align: right; font-variant-numeric: tabular-nums; }
+.phase { color: var(--mid); }

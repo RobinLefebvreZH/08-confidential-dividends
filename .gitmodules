@@ -1,6 +1,11 @@
 [submodule "contracts/vendor/cmtat-confidential-v0.3.0"]
 	path = contracts/vendor/cmtat-confidential-v0.3.0
 	url = https://github.com/CMTA/CMTAT-Confidential
+	ignore = dirty
 [submodule "contracts/vendor/cmtat-confidential-v1.0.0"]
 	path = contracts/vendor/cmtat-confidential-v1.0.0
 	url = https://github.com/CMTA/CMTAT-Confidential
+	ignore = dirty
+[submodule "lib/forge-std"]
+	path = lib/forge-std
+	url = https://github.com/foundry-rs/forge-std

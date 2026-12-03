@@ -1,0 +1,4 @@
+forge-std/=lib/forge-std/src/
+@fhevm/=node_modules/@fhevm/
+@openzeppelin/=node_modules/@openzeppelin/
+encrypted-types/=node_modules/encrypted-types/

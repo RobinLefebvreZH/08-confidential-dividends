@@ -9,10 +9,10 @@ The goal is a working proof of concept that shows the direction has real potenti
 
 ## Phase 1: Sepolia pilot (testnet, synthetic data only)
 
-- Deploy CMTAT-Confidential (`v0.3.0`, then `v1.0.0` for comparison) and a confidential test stablecoin (ERC-7984 wrapper) on Sepolia.
-- Write the distribution contract (snapshot, encrypted gross, tax and net, claim), kept as small as possible because it is new code to be audited.
-- Run three test distributions in parallel with `src/withholding.js` and require equality to the centime.
-- Generate and verify signed holder statements; anchor their digests.
+- Done: `ConfidentialDividend`, kept small because it is new code to audit, with contract tests in Zama's FHE simulator equal to `src/withholding.js` to the centime.
+- Done: deployment script for a synthetic test CHF (the audited CMTAT-Confidential v0.3.0) and the dividend contract, on the share register of the 07 pilot.
+- Done: local interface for the company and the holders, and signed holder statements.
+- To do: run three test distributions on Sepolia (three deployments) and compare each holder's figures with `src/withholding.js`.
 
 **Gate 1:** all tests green in CI, no personal data anywhere, a short pilot report added to `docs/`.
 

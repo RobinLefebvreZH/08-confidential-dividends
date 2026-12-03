@@ -20,3 +20,7 @@ cache/
 .DS_Store
 .idea/
 .vscode/
+
+# Hardhat FHE mock and Foundry
+fhevmTemp/
+broadcast/
