@@ -1,0 +1,9 @@
+{
+  "network": "sepolia",
+  "chainId": 11155111,
+  "contracts": {
+    "shareRegister": "0x8576b8659F0C7867DF012Bca40a78C0eE3242736",
+    "testChf": "0x962cd6bf845633e63a425280158e7f71aff20171",
+    "dividend": "0x025d437707f5aca11614a0ce51f7d1d2b756eeed"
+  }
+}
